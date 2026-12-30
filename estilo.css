@@ -128,7 +128,7 @@ details p{padding:0 3rem 1.35rem 0;max-width:40rem;color:#2b3a51}
 
 /* ---------- marcar: outra vez noite, com a casa toda acesa */
 #marcar{position:relative;background:var(--noite);color:var(--cal);padding:clamp(5rem,9vw,8rem) var(--lado) clamp(4rem,8vw,7rem);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:2.5rem clamp(2rem,5vw,5rem);overflow:clip;isolation:isolate}
-.m-casa{position:absolute;z-index:-1;left:0;bottom:0;width:62vw}.m-casa img{width:100%;height:auto}
+.m-casa{position:absolute;z-index:-1;left:6vw;top:calc(clamp(5rem,9vw,8rem) + min(8.6vw,8.5rem) + 10.5rem);width:min(40vw,46rem)}.m-casa img{width:100%;height:auto}
 #marcar h2{font-size:clamp(3.4rem,8.6vw,8.5rem);line-height:.9;letter-spacing:-.028em}
 .marcar-lado p{margin-top:1.5rem;max-width:28rem;font-size:1.1rem;color:#e3e9f1}.marcar-lado .diretos{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;font-weight:600;font-size:1.2rem;color:var(--cal)}.diretos a{min-height:2.75rem;display:inline-flex;align-items:center}
 form{position:relative;display:grid;gap:1.6rem;background:var(--cal);color:var(--tinta);padding:clamp(1.5rem,3vw,2.75rem);border-radius:14px;box-shadow:var(--s3)}.dois{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}
@@ -192,7 +192,7 @@ dialog.divisao[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}dia
  .p-frase{position:relative;left:auto;bottom:auto;width:auto;padding:1.5rem var(--lado) 0}
  .tabelas,#zona,#perguntas,#marcar{grid-template-columns:minmax(0,1fr)}.ficha div{grid-template-columns:7rem 1fr;gap:1rem}
  .caminho{gap:1.9rem 1.25rem}.dois{grid-template-columns:1fr}form .botao{width:100%}form{margin:0 calc(var(--lado)*-1 + .75rem)}
- .m-casa{width:100%;bottom:auto;top:0}#marcar{padding-top:88vw}
+ .m-casa{width:100%;left:0;top:0}#marcar{padding-top:88vw}
  .d-tira img{max-width:88vw;object-fit:cover}.d-pe{gap:.8rem}.d-texto{flex-basis:100%}.d-accoes{width:100%;justify-content:space-between;gap:.6rem}
 }
 @media (max-width:860px) and (max-height:740px) and (orientation:portrait){.fora-p .f1,.fora-p:nth-of-type(even) .f1{width:calc(var(--vh)*36)}.fora-p .f2,.fora-p:nth-of-type(even) .f2{width:calc(var(--vh)*17)}.p-palco{padding-top:calc(var(--topo) + .5rem)}.p-casa{width:74vw}.p-frase{padding-top:.8rem}.p-frase p{margin-bottom:.8rem}}
