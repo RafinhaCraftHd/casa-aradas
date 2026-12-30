@@ -1,0 +1,193 @@
+(() => {
+'use strict';
+const C = window.CASA, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const cria = (t, a = {}, ...f) => { const e = document.createElement(t); for (const k in a) k === 'class' ? e.className = a[k] : k.startsWith('on') ? e.addEventListener(k.slice(2), a[k]) : a[k] === true ? e.setAttribute(k, '') : a[k] != null && a[k] !== false && e.setAttribute(k, a[k]); e.append(...f.filter(x => x != null)); return e; };
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, poupa = !!(navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || '')));
+const aperta = (x, a, b) => Math.min(b, Math.max(a, x));
+
+/* ---------- anúncio de origem */
+const url = new URLSearchParams(location.search), limpo = s => (s || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
+const codigo = limpo(url.get('a') || url.get('utm_content')), tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const origem = codigo || 'direto', qual = tem(C.anuncios, codigo) ? C.anuncios[codigo] : tem(C.aberturas, codigo) ? codigo : 'geral', ab = C.aberturas[qual] || C.aberturas.geral;
+
+/* ---------- medição anónima: sem cookies e sem dados pessoais */
+const visita = Math.random().toString(36).slice(2, 10), t0 = Date.now(), fila = []; window.CASA_EVENTOS = [];
+function mede(evento, valor = '') { const e = { evento, valor, anuncio: origem, segundos: Math.round((Date.now() - t0) / 1000) }; window.CASA_EVENTOS.push(e); fila.push(e); if (window.fbq && evento === 'pedido_enviado') window.fbq('track', 'Lead'); }
+function envia() { if (!C.medicao || !fila.length) return; navigator.sendBeacon(C.medicao, JSON.stringify({ tipo: 'medicao', visita, ecra: innerWidth < innerHeight ? 'alto' : 'largo', eventos: fila.splice(0) })); }
+addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && envia()); addEventListener('pagehide', envia); setInterval(envia, 20000);
+
+/* ---------- textos vindos do config */
+$$('[data-preco]').forEach(e => e.textContent = C.preco); $$('[data-classe]').forEach(e => e.textContent = C.classe);
+$('[data-frase]').textContent = ab.frase; $('[data-abrir]').textContent = ab.botao;
+const linhas = (alvo, L) => $(alvo).append(...L.map(([a, b]) => cria('div', {}, cria('dt', {}, a), cria('dd', {}, b)))); linhas('[data-ficha]', C.ficha); linhas('[data-contas]', C.contas);
+$('[data-resumo]').textContent = C.resumo; $('[data-distancias]').append(...C.distancias.map(([a, t, km]) => cria('li', {}, cria('b', {}, t), cria('span', {}, a), km ? cria('i', {}, km) : null)));
+$('[data-perguntas]').append(...C.perguntas.map(([p, r]) => cria('details', { ontoggle: e => e.target.open && mede('pergunta', p) }, cria('summary', {}, p), cria('p', {}, r))));
+const msgWa = 'Olá! Vi a moradia T4 em Aradas e gostava de marcar uma visita.' + (codigo ? ` (ref. ${codigo})` : ''), wa = t => `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(t)}`;
+$$('[data-wa]').forEach(e => { e.href = wa(msgWa); e.addEventListener('click', () => mede('whatsapp')); });
+$$('[data-tel]').forEach(e => { e.href = 'tel:' + C.telefone.replace(/\s/g, ''); e.textContent = 'Ligar ' + C.telefone; e.addEventListener('click', () => mede('telefone')); });
+$$('[data-mail]').forEach(e => { e.href = 'mailto:' + C.email; e.textContent = C.email; });
+
+/* ---------- filme: imagens numa tela, comandadas pelo scroll. Só carrega a parte que lhe toca e larga a memória quando sai de cena */
+class Filme {
+  constructor(tela, palco, { pasta, de, ate, chave, larg = { h: 1920, v: 1080 }, alfa = false, aoMudar }) {
+    Object.assign(this, { tela, palco, pasta, de, ate, chave, larg, alfa, aoMudar }); this.ctx = tela.getContext('2d', { alpha: alfa }); this.f = null; this.alvo = this.atual = de; this.feito = -1; this.corre = false; this.ligado = false; this.volta = 0; this.zera(); }
+  zera() { this.volta++; (this.imagens || new Map()).forEach(b => b.close()); this.imagens = new Map(); this.dados = []; this.pede = new Set(); this.curso = 0; this.falhas = 0; this.falta = []; }
+  liga() { if (this.ligado || !this.f) return; this.ligado = true; const nivel = i => this.chave.includes(i) ? 0 : i % 8 === 0 ? 1 : i % 4 === 0 ? 2 : i % 2 === 0 ? 3 : 4; for (let i = this.de; i <= this.ate; i++) { const v = nivel(i); if (!(poupa && v > 2)) this.falta.push([v, i]); } this.puxa(); }
+  mede() { const W = this.palco.clientWidth, H = this.palco.clientHeight, f = W < H ? 'v' : 'h', d = Math.min(devicePixelRatio || 1, Math.max(.75, this.larg[f] / W, this.larg[f] * (f === 'v' ? 16 / 9 : 9 / 16) / H)); if (this.f !== f) { const l = this.ligado; this.zera(); this.f = f; this.ligado = false; this.feito = -1; if (l) this.liga(); }
+    const w = Math.round(W * d), h = Math.round(H * d); if (this.tela.width !== w || this.tela.height !== h) { this.tela.width = w; this.tela.height = h; this.feito = -1; } this.acorda(); }
+  puxa() { const t = this.volta; while (this.curso < 6 && this.falta.length && this.falhas < 12) {
+      let m = 0, c = 1e9; this.falta.forEach(([v, i], k) => { const x = v * 40 + Math.abs(i - this.alvo) + (i < this.alvo ? 6 : 0); if (x < c) c = x, m = k; }); const [, i] = this.falta.splice(m, 1)[0]; this.curso++;
+      fetch(`media/${this.pasta(this.f)}/${String(i).padStart(3, '0')}.webp`).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => { if (t === this.volta) { this.dados[i] = b; this.acorda(); } }).catch(() => { if (t === this.volta) this.falhas++; }).finally(() => { if (t === this.volta) { this.curso--; this.puxa(); if (!this.curso && !this.falta.length && this.aoChegar) { const f = this.aoChegar; this.aoChegar = null; f(); } } }); } }
+  perto(i) { for (let d = 0; d <= this.ate - this.de; d++) { if (this.dados[i - d]) return i - d; if (this.dados[i + d]) return i + d; } return -1; }
+  imagem(i) { for (const d of [0, 1, -1, 2, -2, 3, 4]) { const k = i + d; if (this.dados[k] && !this.imagens.has(k) && !this.pede.has(k) && this.pede.size < 5) this.prepara(k); } const q = this.perto(i); if (q >= 0 && !this.imagens.has(q) && !this.pede.has(q)) this.prepara(q);
+    let r = null, c = 1e9; for (const [k] of this.imagens) { const x = Math.abs(k - i); if (x < c) c = x, r = k; } return r; }
+  prepara(k) { const t = this.volta; this.pede.add(k); createImageBitmap(this.dados[k]).then(b => { if (t !== this.volta) return b.close(); this.pede.delete(k); this.imagens.set(k, b); if (this.imagens.size > 14) { const longe = [...this.imagens.keys()].sort((x, y) => Math.abs(y - this.atual) - Math.abs(x - this.atual))[0]; if (longe !== k) { this.imagens.get(longe).close(); this.imagens.delete(longe); } } this.acorda(); }).catch(() => { this.pede.delete(k); }); }
+  dorme() { if (this.imagens.size > 1) this.imagens.forEach((b, k) => { if (k !== this.feito) { b.close(); this.imagens.delete(k); } }); }
+  vai(x) { if (x !== this.alvo) { this.alvo = x; this.acorda(); } }
+  acorda() { if (!this.corre && this.ligado) { this.corre = true; requestAnimationFrame(() => this.passo()); } }
+  passo() { const dif = this.alvo - this.atual; this.atual = calmo || Math.abs(dif) < .04 ? this.alvo : this.atual + dif * .22; const i = Math.round(this.atual), k = this.imagem(i);
+    if (k !== null && k !== this.feito) { const b = this.imagens.get(k), W = this.tela.width, H = this.tela.height, c = cobre(W, H, b.width, b.height); if (this.alfa) this.ctx.clearRect(0, 0, W, H); this.ctx.drawImage(b, c.x, c.y, b.width * c.s, b.height * c.s); this.feito = k; this.palco.classList.add('vivo'); }
+    this.aoMudar && this.aoMudar(i, this.feito); if (this.atual !== this.alvo || this.pede.size) requestAnimationFrame(() => this.passo()); else this.corre = false; }
+}
+const cobre = (W, H, w, h) => { const s = Math.max(W / w, H / h); return { s, x: (W - w * s) / 2, y: (H - h * s) / 2 }; };
+
+/* ---------- a casa a abrir-se */
+const casa = $('#casa'), palco = $('.palco');
+const FASES = [['abre', 50], ['volta', 150], ['telhado', 150], ['para1', 120], ['andar', 100], ['para0', 120], ['noite', 70]], SOMA = FASES.reduce((s, f) => s + f[1], 0), INI = {}; FASES.reduce((s, [k, v]) => (INI[k] = s, s + v), 0);
+let P = null, N = null, dia = null, pro = 0, comecaDia = false; const grupos = [];
+const quadro = x => x < INI.volta ? 0 : x < INI.telhado ? P.volta * (x - INI.volta) / 150 : x < INI.para1 ? P.volta + (P.um - P.volta) * (x - INI.telhado) / 150 : x < INI.andar ? P.um : x < INI.para0 ? P.um + (P.zero - P.um) * (x - INI.andar) / 100 : P.zero;
+const sitio = n => (INI[n] + FASES.find(f => f[0] === n)[1] * .5) / SOMA;
+const falas = Object.fromEntries($$('.fala').map(e => [e.dataset.fala, e])), nota = $('.nota'), andares = Object.fromEntries($$('.pontos').map(e => [e.dataset.piso, e])), titulo = $('.titulo'), casca = $('.casca'), penumbra = $('.penumbra'), sombra = $('.sombra'), anoitece = $('.anoitece');
+const mostra = (e, o) => { o = aperta(o, 0, 1); e.style.opacity = o; e.style.visibility = o > .01 ? 'visible' : 'hidden'; const i = o < .5; if (e.inert !== i) e.inert = i; };
+const janela = (x, a, b, c, d) => Math.min((x - a) / (b - a), (d - x) / (d - c)), mole = x => { x = aperta(x, 0, 1); return x * x * (3 - 2 * x); };
+function falasEm(x) { const A = INI.para1, B = INI.andar, D = INI.para0, F = INI.noite, V = INI.volta, t = x / V, alto = innerWidth < innerHeight;
+  /* o título desliza para trás da casa enquanto a rua clareia */
+  titulo.style.transform = calmo ? '' : alto ? `translate3d(0,${mole(t) * 17}vh,0)` : `translate3d(${mole(t) * 24}vw,${mole(t) * 5}vh,0)`; titulo.style.opacity = aperta(1 - (t - .5) / .42, 0, 1); titulo.style.visibility = t < .95 ? 'visible' : 'hidden';
+  penumbra.style.opacity = 1 - mole((t - .18) / .8); casca.style.visibility = x < V ? 'visible' : 'hidden'; sombra.style.opacity = aperta((x - V + 20) / 40, 0, 1);
+  mostra(falas.abre, 1 - (x - 26) / 16); mostra(falas.volta, janela(x, V + 26, V + 42, INI.telhado - 12, INI.telhado + 6)); mostra(falas.cima, janela(x, A - 34, A - 16, B - 4, B + 12)); mostra(falas.baixo, janela(x, D - 26, D - 8, F - 6, F + 10)); mostra(nota, janela(x, A - 20, A, F - 6, F + 10)); mostra(anoitece, mole((x - F - 6) / 58)); }
+const parou = Object.create(null);
+function pontosEm(i, feito) { const x = pro * SOMA, antes = x < INI.noite + 2; for (const [n, q] of [['1', P.um], ['0', P.zero]]) { const e = andares[n], v = antes && i === q && feito === q; if (e.classList.contains('ve') !== v) { e.classList.toggle('ve', v); e.inert = !v; if (v && !parou[n]) { parou[n] = 1; mede('casa_aberta', n === '1' ? '1.º andar' : 'rés do chão'); } } } }
+const topoY = () => casa.getBoundingClientRect().top + scrollY, curso = () => casa.offsetHeight - palco.clientHeight, marcos = new Set();
+
+/* ---------- a noite: que fotograma mostrar a cada altura da página */
+const altura = e => { let y = 0; while (e) { y += e.offsetTop; e = e.offsetParent; } return y; };
+let camadas = [], claras = [];
+function medeTudo() {
+  if (!P) return; dia.mede(); const W = palco.clientWidth, H = palco.clientHeight, f = W < H ? 'v' : 'h', [w, h] = f === 'v' ? [1080, 1920] : [1920, 1080], c = cobre(W, H, w, h); $$('.pontos button').forEach(b => { const [x, y] = P[f][b.dataset.divisao]; b.style.left = `${c.x + x * w * c.s}px`; b.style.top = `${c.y + y * h * c.s}px`; });
+  for (const g of grupos) { g.y = altura(g.sec); g.fim = g.y + g.sec.offsetHeight; g.vh = g.cena.clientHeight; g.a = g.pars.map(e => altura(e)); g.filme.mede(); }
+  claras = $$('.dia,#preco,#zona,#perguntas').map(e => { const y = altura(e); return [y - (comecaDia && e.previousElementSibling === null ? innerHeight : 30), y + e.offsetHeight - 30]; }); camadas = $$('[data-vel]').map(e => ({ e, y: altura(e), h: e.offsetHeight, v: +e.dataset.vel, foco: $('.turva', e) ? e : null })); const antes = pontos.length && Math.abs(pontos[ondeP(scrollY)] - scrollY) < 8 ? ondeP(scrollY) : -1; medePontos(); if (antes >= 0 && !anda && !dedo && !calmo && Math.abs(pontos[antes] - scrollY) > folga) scrollTo(0, pontos[antes]); rolou(); }
+function noiteEm(g, y) { const v = g.vh, S = g.quais.map(k => N.paragens[k]); let q = g.cola ? 0 : S[0][0];
+  const lin = (a, b, y0, y1) => a + (b - a) * aperta((y - y0) / (y1 - y0), 0, 1);
+  S.forEach(([i0, i1], j) => { const a = g.a[j], fim = j + 1 < S.length ? g.a[j + 1] - .95 * v : g.fim - v; if (j === 0) { if (g.cola) q = lin(0, i0, g.y, a + .05 * v); } else q = y > a - .95 * v ? lin(S[j - 1][1], i0, a - .95 * v, a + .12 * v) : q; const ini = a + (j ? .12 : .05) * v; if (y > ini) q = lin(i0, i1, ini, Math.max(fim, ini + 1)); });
+  if (calmo) { let m = 0; S.forEach((_, j) => { if (y > g.a[j] - .5 * v) m = j; }); q = Math.round((S[m][0] + S[m][1]) / 2); } return q; }
+
+function rolou() {
+  const y = scrollY, vh = innerHeight; pro = aperta((y - topoY()) / curso(), 0, 1); const x = pro * SOMA; falasEm(x);
+  if (P) { let q = quadro(x); if (calmo) q = q < P.volta ? 0 : q < P.um ? P.volta : q < P.zero ? P.um : P.zero; dia.vai(q); if (!dia.corre) pontosEm(Math.round(dia.atual), dia.feito);
+    for (const g of grupos) { if (y > g.y - 4.5 * vh && y < g.fim + vh) g.filme.liga(); if (g.cola) { g.sec.classList.toggle('espera', y < g.y - 1); g.cena.style.setProperty('--entra', mole((y - g.y) / vh / .8).toFixed(3)); } if (y > g.y - vh && y < g.fim) g.filme.vai(noiteEm(g, y)); else if (y < g.y - 2 * vh || y > g.fim + vh) g.filme.dorme(); }
+    for (const l of camadas) { const p = (y + vh - l.y) / (vh + l.h); if (p < -.15 || p > 1.15) continue; if (!calmo && l.v) l.e.style.transform = `translate3d(0,${((.5 - p) * l.v * vh).toFixed(1)}px,0)`; if (l.foco) l.e.style.setProperty('--turvo', aperta(1 - ((y + vh - l.y) / vh - .06) / .3, 0, 1).toFixed(3)); } }
+  $('.topo').classList.toggle('cheio', y > topoY() + curso() + 40); $('.topo').classList.toggle('claro', (comecaDia && x > INI.noite + 40 && x < SOMA) || claras.some(([a, b]) => y >= a && y < b)); const t = y / Math.max(1, document.documentElement.scrollHeight - innerHeight); for (const m of [25, 50, 75, 95]) if (t * 100 >= m && !marcos.has(m)) { marcos.add(m); mede('scroll', m + '%'); } }
+addEventListener('scroll', rolou, { passive: true });
+
+/* ---------- paragens: cada gesto leva a página ao enquadramento seguinte e ninguém fica a meio caminho.
+   Só vale do princípio até ao preço; daí para baixo o scroll é livre. Com "movimento reduzido" ligado, não mexe em nada */
+let parado = 0, saltou = false, pontos = [], anda = null, dedo = null, espera = 0, roda = { t: 0, v: 0, soma: 0 }; const folga = 3;
+function medePontos() { const c = topoY(), v = innerHeight, alto = palco.clientWidth < palco.clientHeight, L = [0, c + 150 / SOMA * curso(), c + sitio('para1') * curso(), c + sitio('para0') * curso()];
+  $$('.paragem').forEach(e => { const y = altura(e); if (alto) { L.push(y + .12 * v, altura($('.f1', e)) - parseFloat(getComputedStyle($('.topo')).height) - .015 * v); } else L.push(y + .2 * v); });
+  $$('.fora-p').forEach(e => L.push(altura(e))); L.push(altura($('#preco'))); const max = document.documentElement.scrollHeight - v; pontos = [...new Set(L.map(y => Math.round(Math.min(y, max))))].sort((a, b) => a - b); window.CASA_PONTOS = pontos; }
+const fimP = () => pontos[pontos.length - 1] || 0, livre = () => calmo || !pontos.length || dlg.open, ondeP = y => { let m = 0; pontos.forEach((p, i) => { if (Math.abs(p - y) < Math.abs(pontos[m] - y)) m = i; }); return m; };
+const para = () => { anda = null; };
+function desliza(fim, ms) { const ini = scrollY, d = Math.abs(fim - ini) / innerHeight; if (d < .002) return; if (calmo || ms === 0) return scrollTo(0, fim); const a = anda = { t: performance.now(), fim, ini, ms: ms || aperta(620 + d * 430, 650, 1700) };
+  (function f(t) { if (anda !== a) return; const u = aperta((t - a.t) / a.ms, 0, 1), k = u < .5 ? 4 * u * u * u : 1 - (2 - 2 * u) ** 3 / 2; scrollTo(0, ini + (fim - ini) * k); if (u < 1) requestAnimationFrame(f); else { anda = null; roda.livre = t; } })(a.t); }
+/* a paragem seguinte (ou anterior) à posição atual; se já vai a caminho de uma, conta a partir dessa */
+function passa(dir) { const y = anda ? anda.fim : scrollY, q = dir > 0 ? pontos.find(p => p > y + folga) : pontos.filter(p => p < y - folga).pop(); if (q != null) desliza(q); return q != null; }
+addEventListener('wheel', e => { if (livre() || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; const t = performance.now(), v = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1), dir = Math.sign(v), m = Math.abs(v), y = scrollY, F = fimP(); if (!dir) return;
+  if (!anda && y >= F - folga && (dir > 0 || y > F + folga)) { if (dir < 0 && y + v <= F) { e.preventDefault(); scrollTo(0, F); roda = { t, v: m, soma: 0, livre: t }; } else if (dir > 0 && roda.preso && t - roda.t < 140 && m < 50) { e.preventDefault(); roda.t = t; } else roda.preso = false; return; }
+  e.preventDefault(); const novo = t - roda.t > 140 || dir !== roda.dir, sobe = m > roda.v + 6; if (novo) roda.soma = 0; roda.t = t; roda.v = m; roda.dir = dir;
+  if (anda) { const s = Math.sign(anda.fim - anda.ini); if (dir !== s && t - anda.t > 200 && m > 6) passa(dir); else if (anda.ms > 2500 && t - anda.t > 300) desliza(anda.fim); return; }
+  /* logo a seguir a uma paragem ainda chega o embalo do trackpad: só conta um gesto novo ou com força */
+  if (!novo && !sobe && m < 50 && t - (roda.livre || 0) < 900) return; roda.soma += m; if (roda.soma >= 10) { roda.soma = 0; roda.preso = true; passa(dir); } }, { passive: false });
+addEventListener('keydown', e => { if (livre() || e.altKey || e.ctrlKey || e.metaKey) return; const T = e.target, k = e.key, dir = k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey) ? 1 : k === 'ArrowUp' || k === 'PageUp' || k === ' ' ? -1 : 0; if (!dir || /^(INPUT|TEXTAREA|SELECT)$/.test(T.tagName) || (k === ' ' && T.closest('button,summary,a'))) return;
+  if (scrollY > fimP() + folga || (dir > 0 && scrollY >= fimP() - folga && !anda)) return; e.preventDefault(); if (!e.repeat || !anda) passa(dir); });
+/* dedo: a página segue-o um pouco e, ao largar, vai para a paragem seguinte ou volta à mesma */
+addEventListener('touchstart', e => { dedo = null; if (livre() || e.touches.length > 1) return; const a = e.touches[0]; dedo = { x: a.clientX, y: a.clientY, u: a.clientY, t: performance.now(), s: scrollY, m: null }; }, { passive: true });
+addEventListener('touchmove', e => { if (!dedo) return; if (e.touches.length > 1) { dedo = null; return; } const a = e.touches[0], dy = dedo.y - a.clientY, dx = dedo.x - a.clientX;
+  if (dedo.m === null) { if (!dy && !dx) return; const F = fimP(), y = scrollY; dedo.m = !(Math.abs(dx) > Math.abs(dy) * 1.4 || y > F + folga || (dy > 0 && y >= F - folga) || (dy < 0 && y <= folga)); if (!dedo.m) { dedo = null; para(); return; } dedo.d = anda ? anda.fim : y; para(); dedo.s = y; }
+  if (e.cancelable) e.preventDefault(); dedo.u = a.clientY; scrollTo(0, aperta(dedo.s + dy, 0, fimP())); }, { passive: false });
+const larga = () => { const d = dedo; dedo = null; if (!d || !d.m) return descansa(); const dy = d.y - d.u, dir = Math.sign(dy); if (Math.abs(dy) > 34) { const q = dir > 0 ? pontos.find(p => p > d.d + folga) : pontos.filter(p => p < d.d - folga).pop(); desliza(q == null ? d.d : q); } else desliza(d.d); };
+addEventListener('touchend', e => e.touches.length || larga()); addEventListener('touchcancel', larga);
+/* barra de scroll, ligações e tudo o resto: se a página ficar parada a meio, acaba na paragem mais próxima */
+function descansa() { clearTimeout(espera); espera = setTimeout(() => { const y = scrollY, F = fimP(), debaixo = parado > F + folga; if (anda || dedo) return; parado = y; if (livre() || y > F - folga) return; const q = debaixo && !saltou ? F : pontos[ondeP(y)]; saltou = false; if (Math.abs(q - y) > folga) desliza(q); }, 170); }
+addEventListener('scroll', () => { if (!anda) descansa(); }, { passive: true }); $$('a[href^="#"]').forEach(a => a.addEventListener('click', () => { saltou = true; }));
+function vaiPara(fase, ms) { desliza(topoY() + sitio(fase) * curso(), ms); }
+$$('a[href="#visita"]').forEach(a => a.addEventListener('click', e => { const p = $('[data-p]'); if (!p) return; e.preventDefault(); mede('salto', 'divisões'); const y = altura(p); desliza(pontos.find(q => q >= y - folga) || y, 0); }));
+$('[data-abrir]').addEventListener('click', () => { mede('abrir_casa'); vaiPara('para1', 6000); });
+$$('[data-vai]').forEach(e => e.addEventListener('click', v => { v.preventDefault(); mede('salto', 'casa aberta'); vaiPara(D1(ab.primeira) === 1 ? 'para1' : 'para0', 0); }));
+const D1 = k => (C.divisoes[k] || {}).piso;
+
+/* ---------- pontos sobre a casa */
+for (const [k, d] of Object.entries(C.divisoes)) if (d.piso !== 'fora') andares[d.piso].append(cria('button', { 'data-divisao': k, 'aria-label': `${d.nome}: ver fotografias` }, cria('span', {}, d.curto || d.nome)));
+
+/* ---------- visita: grupos de noite (dentro) e de dia (fora) */
+const FT = window.FOTOS || {}, foto = (k, i, m) => `media/fotos/${k}-${i}${m ? '-p' : ''}.webp`, nFotos = k => (FT[k] || []).length;
+/* moldura: aceita qualquer fotografia, ao alto (4:5) ou deitada (3:2); a versão pequena, desfocada, está por cima até entrar em cena */
+function moldura(k, i, cls, vel, larg) { const [w, h] = (FT[k] || [])[i - 1] || [4, 5], deitada = w > h, d = C.divisoes[k], leg = d.legendas && d.legendas[i];
+  return cria('figure', { class: cls + (deitada ? ' deitada' : ''), 'data-vel': vel }, cria('button', { class: 'foto', style: `--r:${deitada ? '3/2' : '4/5'}${d.foco && d.foco[i] ? ';--foco:' + d.foco[i] : ''}`, 'data-divisao': k, 'data-foto': i, 'aria-label': `${d.nome}: abrir fotografia ${i}` }, cria('img', { class: 'nitida', src: foto(k, i), alt: '', loading: 'lazy', decoding: 'async' }), cria('img', { class: 'turva', src: foto(k, i, 1), alt: '', loading: 'lazy' })), leg ? cria('figcaption', {}, leg) : null); }
+const VEL = [0, .16], fotosDe = k => [...new Set([...((window.FOTOS_NOVAS || []).includes(k) ? [] : (C.destaque || {})[k] || []), 1, 2, 3])].filter(i => i <= nFotos(k)).slice(0, 2).map((i, j) => moldura(k, i, 'f' + (j + 1), VEL[j]));
+const botao = k => cria('button', { class: 'botao', 'data-divisao': k }, nFotos(k) > 1 ? `Ver as ${nFotos(k)} fotografias` : 'Ver a fotografia');
+const dentro = k => { const d = C.divisoes[k]; return cria('article', { class: 'paragem', 'data-p': k }, cria('div', { class: 'p-texto' }, cria('h2', {}, d.nome), cria('div', { class: 'linha' }, cria('div', {}, d.medida ? cria('p', { class: 'medida' }, d.medida) : null, cria('p', {}, d.frase))), botao(k)), cria('div', { class: 'p-fotos' }, ...fotosDe(k))); };
+const forax = k => { const d = C.divisoes[k]; return cria('article', { class: 'fora-p' + ((d.titulo || d.nome).length > 12 ? ' longa' : ''), 'data-p': k }, cria('h2', {}, d.titulo || d.nome), ...fotosDe(k), cria('div', { class: 'f-texto' }, d.medida ? cria('p', { class: 'medida' }, d.medida) : null, cria('p', {}, d.frase), botao(k))); };
+function montaVisita() {
+  const v = C.visita.slice(), g0 = v.includes(ab.primeira) ? ab.primeira : /^quarto/.test(ab.primeira) ? 'quartos' : v[0], i = v.indexOf(g0), L = [...v.slice(i), ...v.slice(0, i)].flatMap(k => k === 'quartos' ? ['quarto2', 'quarto3', 'quarto4'] : k), alvo = $('#visita');
+  const B = []; for (const k of L) { const t = N && N.paragens[k] ? 'noite' : 'dia', u = B[B.length - 1], seg = u && t === 'noite' && u.t === t && N.paragens[k][0] > N.paragens[u.L[u.L.length - 1]][0]; if (u && u.t === t && (t === 'dia' || seg)) u.L.push(k); else B.push({ t, L: [k] }); }
+  B.forEach((b, j) => { const ant = j ? B[j - 1].t : null;
+    if (b.t === 'dia') { if (j) alvo.append(cria('div', { class: 'ceu', 'aria-hidden': 'true' })); alvo.append(cria('section', { class: 'dia', 'aria-label': 'Cá fora' }, ...b.L.map(forax))); return; }
+    if (ant === 'dia') alvo.append(cria('div', { class: 'ceu desce', 'aria-hidden': 'true' }));
+    const cola = !j && b.L[0] === 'sala', S = b.L.map(k => N.paragens[k]), p0 = String(cola ? 0 : S[0][0]).padStart(3, '0'), pars = b.L.map(dentro), tela = cria('canvas');
+    const cena = cria('div', { class: 'cena', 'aria-hidden': 'true' }, cria('div', { class: 'halo' }), cria('picture', {}, cria('source', { media: '(max-aspect-ratio: 1/1)', srcset: `media/noite/v/${p0}.webp` }), cria('img', { src: `media/noite/h/${p0}.webp`, alt: '', loading: 'lazy' })), tela, cria('div', { class: 'veu' }));
+    const sec = cria('section', { class: 'noite' + (cola ? ' cola espera' : ''), 'aria-label': 'Visita às divisões' }, cena, cria('div', { class: 'paragens' }, cola ? cria('div', { class: 'chegada' }) : null, ...pars)); alvo.append(sec);
+    grupos.push({ sec, cena, pars, quais: b.L, cola, filme: new Filme(tela, cena, { pasta: f => 'noite/' + f, de: cola ? 0 : S[0][0], ate: S[S.length - 1][1], chave: S.map(s => Math.round((s[0] + s[1]) / 2)), larg: { h: 1600, v: 810 }, alfa: true }) }); });
+  if (B[B.length - 1].t === 'noite') alvo.append(cria('div', { class: 'ceu', 'aria-hidden': 'true' }));
+  if (!grupos.some(g => g.cola)) anoitece.replaceChildren(); if (B[0].t === 'dia') { anoitece.style.background = 'var(--manha)'; comecaDia = true; }
+  const o = new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { mede('paragem', e.target.dataset.p); o.unobserve(e.target); } }), { rootMargin: '-45% 0px' }); $$('[data-p]').forEach(e => o.observe(e)); }
+
+/* ---------- divisão aberta */
+const dlg = $('dialog.divisao'), tira = $('.d-tira'), ordem = Object.keys(C.divisoes); let aberta = null, volta = null;
+function enche(k, i = 0) { const d = C.divisoes[k]; aberta = k; $('#dn').textContent = d.nome; $('.d-medida').textContent = d.medida || ''; $('.d-frase').textContent = d.frase; $('.d-notas').replaceChildren(...d.notas.map(n => cria('li', {}, n)));
+  $('.d-fundo').src = foto(k, 1, 1);
+  tira.replaceChildren(...(FT[k] || []).map(([w, h], j) => cria('figure', {}, cria('img', { src: foto(k, j + 1), alt: `${d.nome}, fotografia ${j + 1} de ${nFotos(k)}`, loading: j < 2 ? 'eager' : 'lazy', width: w, height: h }), d.legendas && d.legendas[j + 1] ? cria('figcaption', {}, d.legendas[j + 1]) : null)));
+  const fs = $$('figure', tira), ph = fs.filter(f => $('img', f)); tira.scrollLeft = 0; if (i) requestAnimationFrame(() => { tira.scrollLeft = ph[i - 1].offsetLeft - ph[0].offsetLeft; }); mede('divisao', d.nome); }
+function abre(k, i) { if (!tem(C.divisoes, k)) return; para(); volta = document.activeElement; enche(k, i); if (!dlg.open) { dlg.showModal(); document.documentElement.style.overflow = 'hidden'; history.pushState({ divisao: 1 }, ''); } }
+function fecha(porHistoria) { if (!dlg.open) return; dlg.close(); tira.replaceChildren(); document.documentElement.style.overflow = ''; volta && volta.focus && volta.focus({ preventScroll: true }); if (!porHistoria && history.state && history.state.divisao) history.back(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-divisao]'); b && abre(b.dataset.divisao, +b.dataset.foto || 0); });
+$('.d-fecha').addEventListener('click', () => fecha()); dlg.addEventListener('cancel', e => { e.preventDefault(); fecha(); }); addEventListener('popstate', () => fecha(true));
+const troca = d => enche(ordem[(ordem.indexOf(aberta) + d + ordem.length) % ordem.length]); $('.d-antes').addEventListener('click', () => troca(-1)); $('.d-depois').addEventListener('click', () => troca(1));
+$('.d-accoes .botao').addEventListener('click', e => { e.preventDefault(); fecha(); mede('marcar', 'na divisão'); setTimeout(() => $('#marcar').scrollIntoView(), 60); });
+
+/* ---------- formulário */
+const form = $('form'), resp = $('.resposta'); $$('[data-escolha]').forEach(d => d.append(...d.dataset.opcoes.split('|').map(o => cria('label', {}, cria('input', { type: 'radio', name: d.dataset.escolha, value: o }), cria('span', {}, o)))));
+const erroDe = c => c.closest('.campo,fieldset').querySelector('.erro'), marca = (n, t) => { const c = form.elements[n], i = c.length ? c[0] : c; erroDe(i).textContent = t; if (!c.length) t ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid'); return t ? i : null; };
+const REGRAS = { nome: v => v.trim().length < 2 && 'Escreva o seu nome.', telefone: v => { const n = v.replace(/[\s().-]/g, ''); return !/^(\+|00)?\d{9,15}$/.test(n) && 'Escreva um número com 9 algarismos, ou com indicativo se for de fora de Portugal.'; }, email: v => v.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) && 'Este email não parece completo. Corrija-o ou deixe em branco.', visita: v => !v && 'Escolha uma opção.', financiamento: v => !v && 'Escolha uma opção.', mudanca: v => !v && 'Escolha uma opção.', vender: v => !v && 'Escolha uma opção.' };
+const valida = n => marca(n, REGRAS[n](form.elements[n].value || '') || ''); let comecou = false, tentou = false;
+form.addEventListener('input', e => { if (!comecou) { comecou = true; mede('formulario_iniciado'); } if (tentou && REGRAS[e.target.name]) valida(e.target.name); });
+function responde(...f) { resp.replaceChildren(...f); resp.hidden = false; resp.focus(); }
+form.addEventListener('submit', async e => { e.preventDefault(); tentou = true; resp.hidden = true; const mau = Object.keys(REGRAS).map(valida).filter(Boolean)[0]; if (mau) { mede('formulario_incompleto', mau.name); return mau.focus(); }
+  const F = Object.fromEntries(new FormData(form)); if (F.empresa) return; const d = { tipo: 'pedido', nome: F.nome.trim(), telefone: F.telefone.trim(), email: (F.email || '').trim(), visita: F.visita, financiamento: F.financiamento, mudanca: F.mudanca, vender: F.vender, consentimento: F.consentimento ? 'sim' : 'não', anuncio: origem };
+  const porWa = cria('a', { href: wa(`Olá! Sou ${d.nome} e gostava de visitar a moradia T4 em Aradas.\nVisita: ${d.visita}\nFinanciamento: ${d.financiamento}\nMudança: ${d.mudanca}\nVender outra casa primeiro: ${d.vender}\nTelefone: ${d.telefone}${d.email ? '\nEmail: ' + d.email : ''}${codigo ? '\nRef.: ' + codigo : ''}`), target: '_blank', rel: 'noopener', onclick: () => mede('whatsapp', 'pedido') }, 'Enviar este pedido por WhatsApp'), b = $('button[type=submit]', form);
+  if (!C.pedidos) { mede('pedido_sem_destino'); return responde(cria('p', {}, 'O envio direto ainda não está ligado, por isso o pedido não seguiu. As suas respostas já vão escritas na mensagem:'), cria('p', {}, porWa)); }
+  b.disabled = true; b.textContent = 'A enviar'; try { const r = await fetch(C.pedidos, { method: 'POST', body: JSON.stringify(d), signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined }), j = await r.json(); if (!r.ok || !j.ok) throw 0; mede('pedido_enviado'); envia(); form.reset(); tentou = false; responde(cria('p', {}, 'Pedido recebido. Ligamos-lhe para combinar a visita, em dias úteis das 18h às 20h30 ou ao sábado de manhã.')); }
+  catch { mede('pedido_falhou'); responde(cria('p', {}, `O pedido não chegou a seguir. As respostas continuam preenchidas: tente outra vez, ligue para ${C.telefone}, ou envie por mensagem:`), cria('p', {}, porWa)); } finally { b.disabled = false; b.textContent = 'Pedir visita'; } });
+
+/* ---------- pixel da Meta: só com autorização */
+if (C.pixelMeta) { const liga = () => { !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js'); fbq('init', C.pixelMeta); fbq('track', 'PageView'); }; let r = null; try { r = localStorage.getItem('pixel'); } catch {} if (r === 'sim') liga(); else if (r !== 'nao') { const f = x => () => { try { localStorage.setItem('pixel', x); } catch {} c.remove(); x === 'sim' && liga(); }, c = cria('div', { class: 'cookies', role: 'region', 'aria-label': 'Cookies' }, cria('p', {}, 'Podemos usar um cookie da Meta para saber que anúncio o trouxe até aqui? O site funciona igual sem ele.'), cria('div', {}, cria('button', { class: 'botao', onclick: f('nao') }, 'Recusar'), cria('button', { class: 'botao', onclick: f('sim') }, 'Aceitar'))); document.body.append(c); } }
+
+/* ---------- o preço: o número anda mais devagar do que a casa */
+const valor = $('.valor'), pcasa = $('.p-casa'), ppalco = $('.p-palco');
+function precoEm() { if (calmo) return; const r = ppalco.getBoundingClientRect(), vh = innerHeight; if (r.bottom < 0 || r.top > vh) return; const p = r.top / vh; valor.style.transform = `translate3d(0,${(-p * (innerWidth < innerHeight ? 5 : 13)).toFixed(2)}vh,0)`; pcasa.style.transform = `translate3d(0,${(p * (innerWidth < innerHeight ? 4 : 9)).toFixed(2)}vh,0)`; }
+addEventListener('scroll', precoEm, { passive: true });
+
+/* ---------- arranque */
+const lê = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => null);
+Promise.all([lê('media/pontos.json'), lê('media/noite/guiao.json')]).then(([p, n]) => { P = p; N = n; montaVisita(); if (P) { dia = new Filme($('.filme'), palco, { pasta: f => f, de: 0, ate: P.n - 1, chave: [P.um, P.zero], aoMudar: pontosEm }); dia.f = null; medeTudo(); if (!poupa) [dia, ...grupos.map(g => g.filme)].forEach((f, i, L) => { if (L[i + 1]) f.aoChegar = () => L[i + 1].liga(); }); dia.liga(); } rolou(); precoEm(); document.fonts && document.fonts.ready.then(medeTudo); });
+let larg = innerWidth; addEventListener('resize', () => { medeTudo(); precoEm(); }); new ResizeObserver(() => { clearTimeout(larg); larg = setTimeout(medeTudo, 120); }).observe(document.body); falasEm(0); mede('chegada', qual);
+})();
