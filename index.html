@@ -22,14 +22,14 @@
 
 <header class="topo">
   <a class="topo-nome" href="#casa">T4 em Aradas, Aveiro</a>
-  <nav aria-label="Página">
-    <a href="#casa-aberta" data-vai="aberta">Casa aberta</a>
-    <a href="#visita">Divisões</a>
-    <a href="#preco">Preço</a>
+  <div class="topo-lado">
+    <button class="ir" data-ir aria-haspopup="dialog">Ir para</button>
+    <button class="subir" data-subir aria-label="Voltar ao início" inert><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
     <a href="#marcar" class="botao">Marcar visita</a>
-  </nav>
+  </div>
   <div class="passos" aria-hidden="true"></div>
 </header>
+<nav class="calha" aria-label="Ir para"></nav>
 
 <main>
 <section id="casa" aria-label="A casa vista de cima, a abrir-se">
@@ -129,7 +129,7 @@
   <p><a data-mail></a> <a href="privacidade.html">Privacidade</a></p>
 </footer>
 
-<div class="barra"><button data-folha aria-haspopup="dialog">Divisões</button><a href="#marcar" class="botao">Marcar visita</a><a data-wa target="_blank" rel="noopener">WhatsApp</a></div>
+<div class="barra"><button data-folha aria-haspopup="dialog">Ir para</button><a href="#marcar" class="botao">Marcar visita</a><a data-wa target="_blank" rel="noopener">WhatsApp</a></div>
 
 <dialog class="folha" aria-labelledby="fn">
   <div class="pega" aria-hidden="true"></div>

@@ -88,11 +88,11 @@ function noiteEm(g, y) { const v = g.vh, S = g.quais.map(k => N.paragens[k]); le
   if (calmo) { let m = 0; S.forEach((_, j) => { if (y > g.a[j] - .5 * v) m = j; }); q = Math.round((S[m][0] + S[m][1]) / 2); } return q; }
 
 function rolou() {
-  const y = scrollY, vh = innerHeight; if (pontos.length) { const F = fimP(), i = ondeP(y); if (i !== vez) { vez = i; [...passos.children].forEach((e, k) => e.classList.toggle('feito', k < i)); } passos.classList.toggle('some', y > F + 20); barra.classList.toggle('some', y + vh * .55 > marcarY); escuta(y < F + vh * 1.5); } pro = aperta((y - topoY()) / curso(), 0, 1); const x = pro * SOMA; falasEm(x);
+  const y = scrollY, vh = innerHeight; if (pontos.length) { const F = fimP(), i = ondeP(y); if (i !== vez) { vez = i; [...passos.children].forEach((e, k) => e.classList.toggle('feito', k < i)); } passos.classList.toggle('some', y > F + 20); barra.classList.toggle('some', y + vh * .55 > marcarY); calhaEm(y, vh); escuta(y < F + vh * 1.5); } pro = aperta((y - topoY()) / curso(), 0, 1); const x = pro * SOMA; falasEm(x);
   if (P) { let q = quadro(x); if (calmo) q = q < P.volta ? 0 : q < P.um ? P.volta : q < P.zero ? P.um : P.zero; dia.vai(q); if (!dia.corre) pontosEm(Math.round(dia.atual), dia.feito);
     for (const g of grupos) { if (y > g.y - 4.5 * vh && y < g.fim + vh) g.filme.liga(); if (g.cola) { g.sec.classList.toggle('espera', y < g.y - 1); g.cena.style.setProperty('--entra', mole((y - g.y) / vh / .8).toFixed(3)); } if (y > g.y - vh && y < g.fim) g.filme.vai(noiteEm(g, y)); else if (y < g.y - 2 * vh || y > g.fim + vh) g.filme.dorme(); }
     for (const l of camadas) { const p = (y + vh - l.y) / (vh + l.h); if (p < -.15 || p > 1.15) continue; if (!calmo && l.v) l.e.style.transform = `translate3d(0,${((.5 - p) * l.v * vh).toFixed(1)}px,0)`; if (l.foco) l.e.style.setProperty('--turvo', aperta(1 - ((y + vh - l.y) / vh - .06) / .3, 0, 1).toFixed(3)); } }
-  topo.classList.toggle('cheio', y > topoY() + curso() + 40); topo.classList.toggle('claro', (comecaDia && x > INI.noite + 40 && x < SOMA) || claras.some(([a, b]) => y >= a && y < b)); const t = y / Math.max(1, alturaDoc - innerHeight); for (const m of [25, 50, 75, 95]) if (t * 100 >= m && !marcos.has(m)) { marcos.add(m); mede('scroll', m + '%'); } }
+  topo.classList.toggle('cheio', y > topoY() + curso() + 40); calha.classList.toggle('claro', topo.classList.toggle('claro', (comecaDia && x > INI.noite + 40 && x < SOMA) || claras.some(([a, b]) => y >= a && y < b))); const t = y / Math.max(1, alturaDoc - innerHeight); for (const m of [25, 50, 75, 95]) if (t * 100 >= m && !marcos.has(m)) { marcos.add(m); mede('scroll', m + '%'); } }
 addEventListener('scroll', rolou, { passive: true });
 
 /* ---------- paragens: cada gesto leva a página ao enquadramento seguinte e ninguém fica a meio caminho.
@@ -100,7 +100,7 @@ addEventListener('scroll', rolou, { passive: true });
 const passos = $('.passos'), barra = $('.barra'); let vez = -1, marcarY = 1e9, parado = 0, saltou = false, pontos = [], anda = null, dedo = null, espera = 0, roda = { t: 0, v: 0, soma: 0 }; const folga = 3;
 function medePontos() { const c = topoY(), v = innerHeight, alto = palco.clientWidth < palco.clientHeight, L = [0, c + 150 / SOMA * curso(), c + sitio('para1') * curso(), c + sitio('para0') * curso()];
   $$('.paragem').forEach(e => { const y = altura(e); L.push(y + (alto ? .12 : .2) * v); });
-  $$('.fora-p').forEach(e => L.push(altura(e))); L.push(altura($('#preco'))); const max = document.documentElement.scrollHeight - v; pontos = [...new Set(L.map(y => Math.round(Math.min(y, max))))].sort((a, b) => a - b); window.CASA_PONTOS = pontos; marcarY = altura($('#marcar'));
+  $$('.fora-p').forEach(e => L.push(altura(e))); L.push(altura($('#preco'))); const max = document.documentElement.scrollHeight - v; pontos = [...new Set(L.map(y => Math.round(Math.min(y, max))))].sort((a, b) => a - b); window.CASA_PONTOS = pontos; marcarY = altura($('#marcar')); medeCalha();
   if (passos.childElementCount !== pontos.length - 1) { passos.replaceChildren(...pontos.slice(1).map(() => cria('i'))); vez = -1; } }
 const fimP = () => pontos[pontos.length - 1] || 0, livre = () => calmo || !pontos.length || dlg.open || folha.open, ondeP = y => { let m = 0; pontos.forEach((p, i) => { if (Math.abs(p - y) < Math.abs(pontos[m] - y)) m = i; }); return m; };
 const para = () => { anda = null; };
@@ -132,7 +132,6 @@ addEventListener('scroll', () => { if (!anda) descansa(); }, { passive: true });
 function vaiPara(fase, ms) { desliza(topoY() + sitio(fase) * curso(), ms); }
 $$('a[href="#visita"]').forEach(a => a.addEventListener('click', e => { const p = $('[data-p]'); if (!p) return; e.preventDefault(); mede('salto', 'divisões'); const y = altura(p); desliza(pontos.find(q => q >= y - folga) || y, 0); }));
 $('[data-abrir]').addEventListener('click', () => { mede('abrir_casa'); vaiPara('para1', 6000); });
-$$('[data-vai]').forEach(e => e.addEventListener('click', v => { v.preventDefault(); mede('salto', 'casa aberta'); vaiPara(D1(ab.primeira) === 1 ? 'para1' : 'para0', 0); }));
 const D1 = k => (C.divisoes[k] || {}).piso;
 
 /* ---------- pontos sobre a casa */
@@ -167,7 +166,15 @@ function montaVisita() {
 const folha = $('dialog.folha');
 /* fechar anda um passo atrás no histórico; só depois disso é que se salta, senão o navegador repõe a posição antiga por cima */
 function depois(fn) { if (!history.state || !(history.state.folha || history.state.divisao)) return fn(); let feito = false; const vai = () => { if (feito) return; feito = true; removeEventListener('popstate', vai); requestAnimationFrame(() => { fn(); setTimeout(() => { history.scrollRestoration = 'auto'; }, 400); }); }; history.scrollRestoration = 'manual'; addEventListener('popstate', vai); setTimeout(vai, 700); }
-function salta(alvo) { depois(() => { saltou = true; const f = { cima: () => vaiPara('para1', 0), baixo: () => vaiPara('para0', 0) }[alvo]; if (f) return f(); if (/^[#.]/.test(alvo)) return scrollTo(0, altura($(alvo)) - (alvo[0] === '.' ? $('.topo').offsetHeight + 16 : 0)); const y = altura($(`[data-p="${alvo}"]`)); desliza(pontos.find(q => q >= y - folga) || y, 0); }); fechaFolha(); }
+function salta(alvo) { depois(() => { saltou = true; if (alvo === '#casa') return scrollTo(0, 0); if (alvo === '#marcar') return $('#marcar').scrollIntoView(); const f = { cima: () => vaiPara('para1', 0), baixo: () => vaiPara('para0', 0) }[alvo]; if (f) return f(); if (/^[#.]/.test(alvo)) return scrollTo(0, altura($(alvo)) - (alvo[0] === '.' ? $('.topo').offsetHeight + 16 : 0)); const y = altura($(`[data-p="${alvo}"]`)); desliza(pontos.find(q => q >= y - folga) || y, 0); }); fechaFolha(); }
+/* calha: todos os pontos da página à distância de um clique, já que o scroll anda de paragem em paragem */
+const calha = $('.calha'), subir = $('[data-subir]'); let calhaY = [], calhaI = -1, DESTINOS = [];
+/* as divisões só entram na página depois de o plano da casa chegar: monta-se quando já lá estão */
+function montaCalha() { DESTINOS = [['#casa', 'Início'], ['cima', '1.º andar'], ['baixo', 'Rés do chão'], ...$$('[data-p]').map(e => { const k = e.dataset.p, d = C.divisoes[k]; return [k, d.titulo || d.nome, 1]; }), ['#preco', 'Preço'], ['.tabelas', 'Características'], ['#zona', 'Zona'], ['#perguntas', 'Perguntas'], ['#marcar', 'Marcar visita']];
+  calha.replaceChildren(...DESTINOS.map(([alvo, nome, dentro]) => cria('button', { class: dentro ? 'dentro' : '', onclick: () => { para(); mede('salto', nome); salta(alvo); } }, cria('span', {}, nome), alvo === '#casa' ? $('svg', subir).cloneNode(true) : cria('i', { 'aria-hidden': 'true' })))); }
+function medeCalha() { if (DESTINOS.length !== $$('[data-p]').length + 8) montaCalha(); calhaY = DESTINOS.map(([a]) => a === '#casa' ? 0 : a === 'cima' ? pontos[2] : a === 'baixo' ? pontos[3] : altura($(/^[#.]/.test(a) ? a : `[data-p="${a}"]`))); calhaI = -1; }
+function calhaEm(y, vh) { let i = 0; calhaY.forEach((c, k) => { if (c <= y + vh * .4) i = k; }); if (y + vh >= alturaDoc - 4) i = calhaY.length - 1; if (i === calhaI) return; calhaI = i; [...calha.children].forEach((b, k) => k === i ? b.setAttribute('aria-current', 'location') : b.removeAttribute('aria-current')); subir.inert = i === 0; }
+subir.addEventListener('click', () => { para(); mede('salto', 'topo'); salta('#casa'); }); $('[data-ir]').addEventListener('click', () => $('[data-folha]').click());
 function montaFolha() { const item = (alvo, nome, k) => cria('button', { onclick: () => { mede('salto', nome); salta(alvo); } }, k && nFotos(k) ? cria('img', { src: foto(k, ordemFotos(k)[0], 'm'), alt: '', loading: 'lazy' }) : null, cria('span', {}, nome)), grupo = (...L) => cria('div', { class: 'f-grupo' }, ...L);
   $('.f-lista').append(grupo(item('baixo', 'Rés do chão'), item('cima', '1.º andar')), grupo(...$$('[data-p]').map(e => { const k = e.dataset.p, d = C.divisoes[k]; return item(k, d.titulo || d.nome, k); })), grupo(item('#preco', 'Preço'), item('.tabelas', 'Características'), item('#zona', 'Zona'), item('#perguntas', 'Perguntas'))); }
 function fechaFolha(porHistoria) { if (!folha.open) return; folha.close(); document.documentElement.style.overflow = ''; if (!porHistoria && history.state && history.state.folha) history.back(); }
