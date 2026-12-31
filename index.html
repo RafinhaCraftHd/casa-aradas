@@ -24,7 +24,7 @@
   <a class="topo-nome" href="#casa">T4 em Aradas, Aveiro</a>
   <div class="topo-lado">
     <button class="ir" data-ir aria-haspopup="dialog">Ir para</button>
-    <button class="subir" data-subir aria-label="Voltar ao início" inert><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
+    <button class="subir" data-subir aria-label="Voltar ao início" title="Voltar ao início" inert><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
     <a href="#marcar" class="botao">Marcar visita</a>
   </div>
   <div class="passos" aria-hidden="true"></div>
@@ -46,6 +46,7 @@
     <div class="fala" data-fala="abre">
       <p class="frase" data-frase></p>
       <p class="chave"><strong data-preco></strong><span>Classe energética <b data-classe></b></span></p>
+      <p class="factos" data-factos></p>
       <div class="accoes"><button class="botao" data-abrir></button><a class="liso" href="#preco">Ver características</a></div>
     </div>
     <div class="fala" data-fala="volta" inert>
@@ -72,13 +73,18 @@
   <div class="p-palco">
     <h2 class="valor" data-preco></h2>
     <img class="p-casa" src="media/casa-manha.webp" width="1404" height="1275" alt="A moradia em 3D, vista do lado do pátio" loading="lazy">
+    <dl class="numeros" data-numeros></dl>
     <div class="p-frase">
       <p>Vendida pelos proprietários, sem comissão de agência. Classe energética <b data-classe></b>.</p>
-      <a class="botao escuro" href="#marcar">Marcar visita</a>
+      <div class="p-accoes"><a class="botao escuro" href="#marcar">Marcar visita</a><button class="liso" data-partilha>Enviar a casa a alguém</button></div>
       <p class="aviso"><span class="longo">Imagem da casa em 3D, feita a partir das medidas reais.</span><span class="curto">Casa em 3D, com as medidas reais.</span></p>
     </div>
   </div>
   <p class="resumo" data-resumo></p>
+  <div id="planta">
+    <div class="pl-texto"><h2>A planta, piso a piso</h2><p>Toque numa divisão para ver as fotografias. Desenho simplificado, feito com as medidas da casa.</p></div>
+    <div class="pl-pisos"></div>
+  </div>
   <div class="tabelas">
     <div><h3>A casa ao pormenor</h3><dl class="ficha" data-ficha></dl></div>
     <div><h3>Quanto custa mantê-la</h3><dl class="ficha" data-contas></dl></div>
@@ -107,19 +113,23 @@
   </div>
   <form novalidate>
     <label class="campo">Nome<input name="nome" autocomplete="name" autocapitalize="words" enterkeyhint="next" required><span class="erro" role="alert"></span></label>
-    <div class="dois">
-      <label class="campo">Telefone<input name="telefone" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next" required><span class="erro" role="alert"></span></label>
-      <label class="campo">Email (opcional)<input name="email" type="email" autocomplete="email" enterkeyhint="done"><span class="erro" role="alert"></span></label>
-    </div>
-    <fieldset><legend>Quando prefere visitar?</legend><div class="escolhas" data-escolha="visita" data-opcoes="Sábado de manhã|Quinta-feira ao fim da tarde|Outro dia, a combinar"></div><span class="erro" role="alert"></span></fieldset>
-    <fieldset><legend>Como pensa financiar a compra?</legend><div class="escolhas" data-escolha="financiamento" data-opcoes="Crédito já pré-aprovado|Crédito por pedir|Capitais próprios|Ainda não sei"></div><span class="erro" role="alert"></span></fieldset>
-    <fieldset><legend>Quando pretende mudar-se?</legend><div class="escolhas" data-escolha="mudanca" data-opcoes="Até 3 meses|De 3 a 6 meses|Mais de 6 meses|Só estou a ver"></div><span class="erro" role="alert"></span></fieldset>
-    <fieldset><legend>Precisa de vender outra casa primeiro?</legend><div class="escolhas" data-escolha="vender" data-opcoes="Sim|Não"></div><span class="erro" role="alert"></span></fieldset>
+    <label class="campo">Telefone<input name="telefone" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="done" required><span class="erro" role="alert"></span></label>
+    <fieldset><legend>Quando prefere visitar?</legend><div class="escolhas" data-escolha="quando" data-opcoes="Sábado de manhã|Quinta-feira ao fim da tarde|Outro dia, a combinar"></div><span class="erro" role="alert"></span></fieldset>
     <label class="mel" aria-hidden="true">Não preencher<input name="empresa" tabindex="-1" autocomplete="off"></label>
     <label class="aceito"><input type="checkbox" name="consentimento"> <span>Aceito receber por WhatsApp e por email informação sobre esta casa (vídeo, documentos e novidades). Posso parar a qualquer momento.</span></label>
     <button class="botao escuro" type="submit">Pedir visita</button>
-    <p class="miudo">Os seus dados servem para responder ao seu pedido sobre esta casa. <a href="privacidade.html">Política de privacidade</a></p>
+    <p class="miudo">Os seus dados servem para responder ao seu pedido sobre esta casa. <span data-segue>Com o pedido segue também o que viu nesta página, para prepararmos a visita.</span> <a href="privacidade.html">Política de privacidade</a></p>
     <div class="resposta" role="status" tabindex="-1" hidden></div>
+  </form>
+  <form class="mais" novalidate hidden>
+    <div class="recebido" tabindex="-1"><h3>Pedido recebido</h3><p>Ligamos-lhe para combinar a visita, em dias úteis das 18h às 20h30 ou ao sábado de manhã.</p></div>
+    <p class="mais-intro">Se quiser adiantar, responda ao que souber. Ajuda-nos a preparar a visita.</p>
+    <fieldset><legend>Como pensa financiar a compra?</legend><div class="escolhas" data-escolha="financiamento" data-opcoes="Crédito já pré-aprovado|Crédito por pedir|Capitais próprios|Ainda não sei"></div></fieldset>
+    <fieldset><legend>Quando pretende mudar-se?</legend><div class="escolhas" data-escolha="mudanca" data-opcoes="Até 3 meses|De 3 a 6 meses|Mais de 6 meses|Só estou a ver"></div></fieldset>
+    <fieldset><legend>Precisa de vender outra casa primeiro?</legend><div class="escolhas" data-escolha="vender" data-opcoes="Sim|Não"></div></fieldset>
+    <label class="campo">Email<input name="email" type="email" autocomplete="email" enterkeyhint="done"><span class="erro" role="alert"></span></label>
+    <button class="botao escuro" type="submit">Enviar respostas</button>
+    <p class="mais-fim" role="status" tabindex="-1" hidden></p>
   </form>
 </section>
 </main>
@@ -129,7 +139,7 @@
   <p><a data-mail></a> <a href="privacidade.html">Privacidade</a></p>
 </footer>
 
-<div class="barra"><button data-folha aria-haspopup="dialog">Ir para</button><a href="#marcar" class="botao">Marcar visita</a><a data-wa target="_blank" rel="noopener">WhatsApp</a></div>
+<div class="barra"><button data-folha aria-haspopup="dialog"><span class="aqui" data-aqui></span><span>Ir para<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></span></button><a href="#marcar" class="botao">Marcar visita</a><a data-wa target="_blank" rel="noopener">WhatsApp</a></div>
 
 <dialog class="folha" aria-labelledby="fn">
   <div class="pega" aria-hidden="true"></div>
@@ -147,6 +157,7 @@
 <noscript><style>#casa{height:auto!important}.fala[inert]{display:none!important}</style></noscript>
 <script src="config.js"></script>
 <script src="media/fotos/lista.js"></script>
+<script src="planta.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

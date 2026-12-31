@@ -4,13 +4,15 @@ window.CASA = {
   // ---------------------------------------------------------------- factos
   preco: '560.000 €',
   classe: 'C',                                   // classe energética do certificado
+  factos: '196 m² num lote de 382 m², com garagem',   // linha por baixo do preço, no primeiro ecrã
+  numeros: [['4', 'quartos'], ['3', 'casas de banho'], ['196 m²', 'área bruta'], ['382 m²', 'lote']],
   telefone: '+351 928 143 540',
   whatsapp: '351928143540',
   email: 'casa.cardal.aveiro@gmail.com',
 
   // ---------------------------------------------------------------- ligações (vazio = desligado)
-  pedidos: '',                                   // endereço que recebe o formulário (ver ferramentas/recetor.gs)
-  medicao: '',                                   // endereço que recebe a medição anónima (pode ser o mesmo)
+  pedidos: '',                                   // endereço que recebe o formulário (ver ferramentas/recetor.gs). Enquanto estiver vazio, o pedido segue por WhatsApp
+  medicao: '',                                   // endereço que recebe a medição das visitas (o mesmo)
   pixelMeta: '',                                 // número do pixel; só carrega depois de a pessoa aceitar
 
   // ---------------------------------------------------------------- textos de abertura
@@ -31,7 +33,9 @@ window.CASA = {
   anuncios: {
     ab1: 'geral', ab2: 'geral', ab3: 'geral', ab4: 'sala',
     jardim: 'jardim', sala: 'sala', cozinha: 'cozinha', suite: 'suite', garagem: 'garagem',
-    direta: 'direta', porto: 'porto', distancia: 'distancia', placard: 'geral'
+    direta: 'direta', porto: 'porto', distancia: 'distancia', placard: 'geral',
+    partilha: 'geral',                           // links enviados com o botão "Enviar a casa a alguém"
+    teste: 'geral', eu: 'geral'                  // teste: conta, mas vê-se que é teste · eu: não conta (para abrires tu)
   },
 
   // ---------------------------------------------------------------- divisões
