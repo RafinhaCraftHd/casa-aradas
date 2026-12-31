@@ -20,6 +20,7 @@ button,a,label,summary{-webkit-tap-highlight-color:transparent;touch-action:mani
 .liso:active,.barra a:active,.barra button:active,summary:active{opacity:.6}
 img{display:block}
 :focus-visible{outline:3px solid var(--lampada);outline-offset:3px;border-radius:4px}
+section[tabindex="-1"]:focus{outline:none}
 .salta{position:fixed;left:1rem;top:-5rem;z-index:50;background:var(--lampada);color:var(--tinta);padding:.7rem 1rem;border-radius:6px}.salta:focus{top:1rem}
 .botao{display:inline-flex;align-items:center;justify-content:center;min-height:3.25rem;padding:.5rem 1.6rem;border-radius:999px;background:var(--lampada);color:var(--tinta);font-weight:620;text-decoration:none;white-space:nowrap;box-shadow:inset 0 1px 0 #ffe2ab,var(--s1);transition:background .16s,transform .14s var(--solta)}
 .botao:active{transform:scale(.97)}.botao.escuro{background:var(--tinta);color:var(--cal);box-shadow:inset 0 1px 0 #3a4e6e,var(--s1)}
